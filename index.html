@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SK DUZA Attendance</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app-card">
+    <h2>SK DUZA Staff Clock</h2>
+
+    <div id="preResumptionBanner" class="banner banner-info"></div>
+    <div id="clockOutReminder" class="banner banner-warn">
+      It is past 5:30 PM. Don't forget to clock out before leaving.
+    </div>
+
+    <label for="staffSelect">Select Staff Member</label>
+    <select id="staffSelect">
+      <option value="">-- Choose your name --</option>
+    </select>
+
+    <div id="statusBox" class="status-box">Select your name to check branch and location status.</div>
+
+    <div id="lateBox" class="late-box">
+      <strong>Late Arrival Details</strong>
+      <label for="lateReason">Why are you arriving after resumption time?</label>
+      <input type="text" id="lateReason" placeholder="Enter reason..." />
+
+      <label for="informedManager">Which manager did you inform?</label>
+      <select id="informedManager">
+        <option value="Did not inform anyone">Did not inform anyone</option>
+      </select>
+
+      <button id="submitLateBtn" class="action-btn" type="button">Confirm Late Clock-In</button>
+    </div>
+
+    <div class="clock-wrap">
+      <button id="clockBtn" class="circle-btn pulsing" type="button" disabled>CLOCK IN</button>
+    </div>
+
+    <label for="photoInput">Profile Photo</label>
+    <input type="file" id="photoInput" accept="image/*" />
+    <img id="avatarPreview" class="avatar-preview" alt="Profile photo" />
+
+    <details id="analysisCard">
+      <summary>Attendance Analysis (This Month)</summary>
+      <p id="analysisText">Select a staff member to view attendance summary.</p>
+    </details>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

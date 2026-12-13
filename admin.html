@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SK DUZA Staff Clock - Admin</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .admin-card {
+      max-width: 900px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .panel {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-card admin-card">
+    <div class="top-bar">
+      <h2>SK DUZA Admin Dashboard</h2>
+      <a href="index.html">Back to Staff Clock</a>
+    </div>
+
+    <div id="adminMsg" class="status-box">Loading admin data...</div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Add Branch</h3>
+        <label for="branchName">Branch Name</label>
+        <input type="text" id="branchName" placeholder="e.g., Branch 2" />
+
+        <label for="branchLat">Latitude (number only)</label>
+        <input type="number" step="any" id="branchLat" placeholder="9.924438" />
+
+        <label for="branchLng">Longitude (number only)</label>
+        <input type="number" step="any" id="branchLng" placeholder="8.885859" />
+
+        <label for="branchRadius">Radius in km (0.03 = 30m)</label>
+        <input type="number" step="any" id="branchRadius" value="0.03" />
+
+        <label for="branchResumption">Resumption Time</label>
+        <input type="time" id="branchResumption" value="08:00" />
+
+        <button id="addBranchBtn" class="action-btn" type="button">Save Branch</button>
+      </div>
+
+      <div class="panel">
+        <h3>Add Manager</h3>
+        <label for="managerName">Manager Name</label>
+        <input type="text" id="managerName" placeholder="e.g., Musa Ibrahim" />
+
+        <label for="managerPhone">Phone Number</label>
+        <input type="text" id="managerPhone" placeholder="+2348012345678" />
+
+        <label for="managerBranch">Branch</label>
+        <select id="managerBranch"></select>
+
+        <button id="addManagerBtn" class="action-btn" type="button">Save Manager</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top: 16px;">
+      <h3>Add Staff Member</h3>
+      <div class="grid-2" style="margin-top: 0;">
+        <div>
+          <label for="staffName">Full Name</label>
+          <input type="text" id="staffName" placeholder="e.g., Amina Yusuf" />
+        </div>
+        <div>
+          <label for="staffEmail">Email</label>
+          <input type="email" id="staffEmail" placeholder="amina@example.com" />
+        </div>
+        <div>
+          <label for="staffBranch">Assigned Branch</label>
+          <select id="staffBranch"></select>
+        </div>
+      </div>
+      <button id="addStaffBtn" class="action-btn" type="button">Save Staff Member</button>
+    </div>
+
+    <div class="panel" style="margin-top: 16px;">
+      <div class="top-bar">
+        <h3>Attendance Logs</h3>
+        <button id="exportCsvBtn" class="action-btn" type="button" style="width: auto; margin-top: 0;">
+          Export CSV
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Staff</th>
+              <th>Branch</th>
+              <th>Clock In</th>
+              <th>Late / Reason</th>
+              <th>Clock Out</th>
+              <th>Off-Site Out</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
