@@ -9,7 +9,23 @@
 </head>
 <body>
   <div class="app-card">
-    <h2>SK DUZA Staff Clock</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+      <h2 style="margin: 0;">SK DUZA Staff Clock</h2>
+      <button id="adminLoginToggleBtn" type="button" style="width: auto; padding: 6px 12px; font-size: 13px; cursor: pointer;">
+        Admin Login
+      </button>
+    </div>
+
+    <div id="adminLoginBox" class="late-box" style="margin-top: 12px;">
+      <strong>Admin Sign In</strong>
+      <label for="adminEmail">Admin Email</label>
+      <input type="email" id="adminEmail" placeholder="admin@example.com" />
+
+      <label for="adminPassword">Password</label>
+      <input type="password" id="adminPassword" placeholder="Enter password" />
+
+      <button id="adminLoginSubmitBtn" class="action-btn" type="button">Sign In to Admin</button>
+    </div>
 
     <div id="preResumptionBanner" class="banner banner-info"></div>
     <div id="clockOutReminder" class="banner banner-warn">

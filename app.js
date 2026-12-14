@@ -19,6 +19,12 @@ const analysisText = document.getElementById("analysisText");
 const preResumptionBanner = document.getElementById("preResumptionBanner");
 const clockOutReminder = document.getElementById("clockOutReminder");
 
+const adminLoginToggleBtn = document.getElementById("adminLoginToggleBtn");
+const adminLoginBox = document.getElementById("adminLoginBox");
+const adminLoginSubmitBtn = document.getElementById("adminLoginSubmitBtn");
+const adminEmailInput = document.getElementById("adminEmail");
+const adminPasswordInput = document.getElementById("adminPassword");
+
 function getDistanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -115,7 +121,17 @@ function updateButtonState() {
   updateReminders();
 }
 
+async function checkExistingAdminSession() {
+  if (!adminLoginToggleBtn || !sbClient?.auth) return;
+  const { data } = await sbClient.auth.getSession();
+  if (data && data.session) {
+    adminLoginToggleBtn.textContent = "Open Admin";
+  }
+}
+
 async function loadInitialData() {
+  await checkExistingAdminSession();
+
   const [{ data: bData }, { data: sData }, { data: mData }] = await Promise.all([
     sbClient.from("branches").select("*"),
     sbClient.from("staff").select("*"),
@@ -210,6 +226,46 @@ async function saveClockIn(coords, isLate, reason, managerName) {
   todayRecord = data;
   statusBox.textContent = `Clocked in at ${selectedBranch.name}${isLate ? " (Marked Late)" : " (On Time)"}.`;
   await loadStaffAttendanceAndAnalysis();
+}
+
+if (adminLoginToggleBtn && adminLoginBox) {
+  adminLoginToggleBtn.addEventListener("click", async () => {
+    const { data } = await sbClient.auth.getSession();
+    if (data && data.session) {
+      window.location.href = "admin.html";
+      return;
+    }
+    adminLoginBox.style.display =
+      adminLoginBox.style.display === "block" ? "none" : "block";
+  });
+}
+
+if (adminLoginSubmitBtn) {
+  adminLoginSubmitBtn.addEventListener("click", async () => {
+    const email = adminEmailInput ? adminEmailInput.value.trim() : "";
+    const password = adminPasswordInput ? adminPasswordInput.value : "";
+
+    if (!email || !password) {
+      statusBox.textContent = "Please enter both your admin email and password.";
+      return;
+    }
+
+    adminLoginSubmitBtn.disabled = true;
+    adminLoginSubmitBtn.textContent = "Signing in...";
+
+    const { error } = await sbClient.auth.signInWithPassword({ email, password });
+
+    adminLoginSubmitBtn.disabled = false;
+    adminLoginSubmitBtn.textContent = "Sign In to Admin";
+
+    if (error) {
+      statusBox.textContent = `Admin login failed: ${error.message}`;
+      return;
+    }
+
+    if (adminPasswordInput) adminPasswordInput.value = "";
+    window.location.href = "admin.html";
+  });
 }
 
 clockBtn.addEventListener("click", async () => {
