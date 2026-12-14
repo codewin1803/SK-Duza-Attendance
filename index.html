@@ -11,9 +11,7 @@
   <div class="app-card">
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
       <h2 style="margin: 0;">SK DUZA Staff Clock</h2>
-      <button id="adminLoginToggleBtn" type="button" style="width: auto; padding: 6px 12px; font-size: 13px; cursor: pointer;">
-        Admin Login
-      </button>
+      <button id="adminLoginToggleBtn" class="admin-pill-btn" type="button">Admin Login</button>
     </div>
 
     <div id="adminLoginBox" class="late-box" style="margin-top: 12px;">
@@ -56,9 +54,11 @@
       <button id="clockBtn" class="circle-btn pulsing" type="button" disabled>CLOCK IN</button>
     </div>
 
-    <label for="photoInput">Profile Photo</label>
-    <input type="file" id="photoInput" accept="image/*" />
-    <img id="avatarPreview" class="avatar-preview" alt="Profile photo" />
+   <label for="photoInput">Profile Photo</label>
+    <div class="photo-row">
+      <input type="file" id="photoInput" accept="image/*" />
+      <img id="avatarPreview" class="avatar-preview" alt="Profile photo" />
+    </div>
 
     <details id="analysisCard">
       <summary>Attendance Analysis (This Month)</summary>

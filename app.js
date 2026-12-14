@@ -53,7 +53,20 @@ function getCurrentPositionAsync() {
 }
 
 function getTodayDateStr() {
-  return new Date().toISOString().split("T")[0];
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function setAvatarImage(url) {
+  if (!avatarPreview) return;
+  if (url) {
+    avatarPreview.src = url;
+  } else {
+    avatarPreview.removeAttribute("src");
+  }
 }
 
 function isPastResumption(resumptionTimeStr) {
@@ -68,10 +81,14 @@ function isPastResumption(resumptionTimeStr) {
 function updateReminders() {
   const now = new Date();
   const after530 = now.getHours() > 17 || (now.getHours() === 17 && now.getMinutes() >= 30);
-  clockOutReminder.style.display =
-    after530 && todayRecord && todayRecord.clock_in_time && !todayRecord.clock_out_time
-      ? "block"
-      : "none";
+  if (clockOutReminder) {
+    clockOutReminder.style.display =
+      after530 && todayRecord && todayRecord.clock_in_time && !todayRecord.clock_out_time
+        ? "block"
+        : "none";
+  }
+
+  if (!preResumptionBanner) return;
 
   if (!selectedBranch || !selectedBranch.resumption_time || (todayRecord && todayRecord.clock_in_time)) {
     preResumptionBanner.style.display = "none";
@@ -97,7 +114,7 @@ function updateReminders() {
 
 function updateButtonState() {
   clockBtn.classList.remove("clock-out", "done", "pulsing");
-  lateBox.style.display = "none";
+  if (lateBox) lateBox.style.display = "none";
 
   if (!selectedStaff || !selectedBranch) {
     clockBtn.disabled = true;
@@ -132,11 +149,21 @@ async function checkExistingAdminSession() {
 async function loadInitialData() {
   await checkExistingAdminSession();
 
-  const [{ data: bData }, { data: sData }, { data: mData }] = await Promise.all([
+  const [
+    { data: bData, error: bErr },
+    { data: sData, error: sErr },
+    { data: mData, error: mErr }
+  ] = await Promise.all([
     sbClient.from("branches").select("*"),
     sbClient.from("staff").select("*"),
     sbClient.from("managers").select("*")
   ]);
+
+  if (bErr || sErr || mErr) {
+    const err = bErr || sErr || mErr;
+    statusBox.textContent = `Failed to load app data: ${err.message}`;
+    return;
+  }
 
   branches = bData || [];
   staffList = sData || [];
@@ -152,15 +179,27 @@ async function loadInitialData() {
 
   if (staffList.length === 0) {
     statusBox.textContent =
-      "No staff rows found yet in Supabase 'staff' table. Add a staff row in Table Editor to test.";
+      "No staff rows found yet in Supabase 'staff' table. Add a staff member in Admin or Table Editor to test.";
+  } else {
+    statusBox.textContent = "Select your name to check branch and location status.";
   }
 }
 
 async function loadStaffAttendanceAndAnalysis() {
-  if (!selectedStaff) return;
+  if (!selectedStaff) {
+    selectedBranch = null;
+    todayRecord = null;
+    setAvatarImage("");
+    if (analysisText) {
+      analysisText.textContent = "Select a staff member to view attendance summary.";
+    }
+    statusBox.textContent = "Select your name to check branch and location status.";
+    updateButtonState();
+    return;
+  }
 
   selectedBranch = branches.find((b) => b.id === selectedStaff.branch_id) || null;
-  avatarPreview.src = selectedStaff.photo_url || "";
+  setAvatarImage(selectedStaff.photo_url || "");
 
   const branchManagers = managers.filter((m) => !selectedBranch || m.branch_id === selectedBranch.id);
   informedManagerSelect.innerHTML = `<option value="Did not inform anyone">Did not inform anyone</option>`;
@@ -182,12 +221,17 @@ async function loadStaffAttendanceAndAnalysis() {
   const today = getTodayDateStr();
   const monthStart = `${today.slice(0, 7)}-01`;
 
-  const { data: logs } = await sbClient
+  const { data: logs, error: logsErr } = await sbClient
     .from("attendance")
     .select("*")
     .eq("staff_id", selectedStaff.id)
     .gte("work_date", monthStart)
     .order("work_date", { ascending: false });
+
+  if (logsErr) {
+    statusBox.textContent = `Error loading attendance history: ${logsErr.message}`;
+    return;
+  }
 
   const monthLogs = logs || [];
   todayRecord = monthLogs.find((r) => r.work_date === today) || null;
@@ -205,6 +249,11 @@ async function loadStaffAttendanceAndAnalysis() {
 }
 
 async function saveClockIn(coords, isLate, reason, managerName) {
+  if (!coords) {
+    statusBox.textContent = "Missing GPS coordinates. Please tap CLOCK IN again.";
+    return;
+  }
+
   const today = getTodayDateStr();
   const payload = {
     staff_id: selectedStaff.id,
@@ -351,9 +400,18 @@ photoInput.addEventListener("change", async (e) => {
   const { data: urlData } = sbClient.storage.from("avatars").getPublicUrl(filePath);
   const publicUrl = urlData.publicUrl;
 
-  await sbClient.from("staff").update({ photo_url: publicUrl }).eq("id", selectedStaff.id);
+  const { error: updateErr } = await sbClient
+    .from("staff")
+    .update({ photo_url: publicUrl })
+    .eq("id", selectedStaff.id);
+
+  if (updateErr) {
+    statusBox.textContent = `Photo saved to storage, but profile update failed: ${updateErr.message}`;
+    return;
+  }
+
   selectedStaff.photo_url = publicUrl;
-  avatarPreview.src = publicUrl;
+  setAvatarImage(publicUrl);
   statusBox.textContent = "Profile photo updated.";
 });
 
