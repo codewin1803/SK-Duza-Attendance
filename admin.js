@@ -7,10 +7,28 @@ const managerBranchSelect = document.getElementById("managerBranch");
 const staffBranchSelect = document.getElementById("staffBranch");
 const logsBody = document.getElementById("logsBody");
 
+function generateUuid() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+    const rand = (Math.random() * 16) | 0;
+    const val = ch === "x" ? rand : (rand & 0x3) | 0x8;
+    return val.toString(16);
+  });
+}
+
+function setAdminMessage(message) {
+  if (adminMsg) {
+    adminMsg.textContent = message;
+  }
+}
+
 function populateBranchDropdowns() {
-  const optionsHtml = adminBranches
-    .map((b) => `<option value="${b.id}">${b.name}</option>`)
-    .join("");
+  const optionsHtml =
+    `<option value="">-- Select branch --</option>` +
+    adminBranches.map((b) => `<option value="${b.id}">${b.name}</option>`).join("");
+
   if (managerBranchSelect) managerBranchSelect.innerHTML = optionsHtml;
   if (staffBranchSelect) staffBranchSelect.innerHTML = optionsHtml;
 }
@@ -62,7 +80,7 @@ async function loadAdminData() {
 
   if (bErr || sErr || lErr) {
     const errMsg = (bErr || sErr || lErr).message;
-    if (adminMsg) adminMsg.textContent = `Error loading admin data: ${errMsg}`;
+    setAdminMessage(`Error loading admin data: ${errMsg}`);
     return;
   }
 
@@ -73,25 +91,30 @@ async function loadAdminData() {
   populateBranchDropdowns();
   renderLogsTable();
 
-  if (adminMsg) {
-    adminMsg.textContent = `Loaded ${adminBranches.length} branches, ${adminStaff.length} staff, and ${adminLogs.length} attendance records.`;
-  }
+  setAdminMessage(
+    `Loaded ${adminBranches.length} branches, ${adminStaff.length} staff, and ${adminLogs.length} attendance records.`
+  );
 }
 
 const addBranchBtn = document.getElementById("addBranchBtn");
 if (addBranchBtn) {
   addBranchBtn.addEventListener("click", async () => {
-    const name = document.getElementById("branchName").value.trim();
-    const latitude = parseFloat(document.getElementById("branchLat").value);
-    const longitude = parseFloat(document.getElementById("branchLng").value);
-    const radius_km = parseFloat(document.getElementById("branchRadius").value);
-    const resumptionVal = document.getElementById("branchResumption").value || "08:00";
+    const nameInput = document.getElementById("branchName");
+    const latInput = document.getElementById("branchLat");
+    const lngInput = document.getElementById("branchLng");
+    const radiusInput = document.getElementById("branchRadius");
+    const resumptionInput = document.getElementById("branchResumption");
+
+    const name = nameInput ? nameInput.value.trim() : "";
+    const latitude = latInput ? parseFloat(latInput.value) : NaN;
+    const longitude = lngInput ? parseFloat(lngInput.value) : NaN;
+    const radius_km = radiusInput ? parseFloat(radiusInput.value) : 0.03;
+    const resumptionVal = (resumptionInput && resumptionInput.value) || "08:00";
     const resumption_time =
       resumptionVal.length === 5 ? `${resumptionVal}:00` : resumptionVal;
 
     if (!name || Number.isNaN(latitude) || Number.isNaN(longitude)) {
-      adminMsg.textContent =
-        "Please enter a branch name and valid numeric latitude and longitude.";
+      setAdminMessage("Please enter a branch name and valid numeric latitude and longitude.");
       return;
     }
 
@@ -106,14 +129,14 @@ if (addBranchBtn) {
     ]);
 
     if (error) {
-      adminMsg.textContent = `Error adding branch: ${error.message}`;
+      setAdminMessage(`Error adding branch: ${error.message}`);
       return;
     }
 
-    document.getElementById("branchName").value = "";
-    document.getElementById("branchLat").value = "";
-    document.getElementById("branchLng").value = "";
-    adminMsg.textContent = `Branch "${name}" added.`;
+    if (nameInput) nameInput.value = "";
+    if (latInput) latInput.value = "";
+    if (lngInput) lngInput.value = "";
+    setAdminMessage(`Branch "${name}" added.`);
     await loadAdminData();
   });
 }
@@ -121,12 +144,15 @@ if (addBranchBtn) {
 const addManagerBtn = document.getElementById("addManagerBtn");
 if (addManagerBtn) {
   addManagerBtn.addEventListener("click", async () => {
-    const name = document.getElementById("managerName").value.trim();
-    const phone_number = document.getElementById("managerPhone").value.trim();
+    const nameInput = document.getElementById("managerName");
+    const phoneInput = document.getElementById("managerPhone");
+
+    const name = nameInput ? nameInput.value.trim() : "";
+    const phone_number = phoneInput ? phoneInput.value.trim() : "";
     const branch_id = managerBranchSelect ? managerBranchSelect.value : "";
 
     if (!name || !phone_number || !branch_id) {
-      adminMsg.textContent = "Please enter manager name, phone number, and branch.";
+      setAdminMessage("Please enter manager name, phone number, and branch.");
       return;
     }
 
@@ -135,45 +161,52 @@ if (addManagerBtn) {
       .insert([{ name, phone_number, branch_id }]);
 
     if (error) {
-      adminMsg.textContent = `Error adding manager: ${error.message}`;
+      setAdminMessage(`Error adding manager: ${error.message}`);
       return;
     }
 
-    document.getElementById("managerName").value = "";
-    document.getElementById("managerPhone").value = "";
-    adminMsg.textContent = `Manager "${name}" added.`;
+    if (nameInput) nameInput.value = "";
+    if (phoneInput) phoneInput.value = "";
+    setAdminMessage(`Manager "${name}" added.`);
+    await loadAdminData();
   });
 }
 
 const addStaffBtn = document.getElementById("addStaffBtn");
 if (addStaffBtn) {
   addStaffBtn.addEventListener("click", async () => {
-    const full_name = document.getElementById("staffName").value.trim();
-    const email = document.getElementById("staffEmail").value.trim();
+    const nameInput = document.getElementById("staffName");
+    const emailInput = document.getElementById("staffEmail");
+    const roleInput = document.getElementById("staffRole");
+
+    const full_name = nameInput ? nameInput.value.trim() : "";
+    const email = emailInput ? emailInput.value.trim() : "";
+    const role = roleInput && roleInput.value ? roleInput.value.trim() : "staff";
     const branch_id = staffBranchSelect ? staffBranchSelect.value : "";
 
     if (!full_name || !email || !branch_id) {
-      adminMsg.textContent = "Please enter staff full name, email, and branch.";
+      setAdminMessage("Please enter staff full name, email, and branch.");
       return;
     }
 
     const { error } = await sbClient.from("staff").insert([
       {
-        id: crypto.randomUUID(),
+        id: generateUuid(),
         full_name,
         email,
+        role,
         branch_id
       }
     ]);
 
     if (error) {
-      adminMsg.textContent = `Error adding staff: ${error.message}`;
+      setAdminMessage(`Error adding staff: ${error.message}`);
       return;
     }
 
-    document.getElementById("staffName").value = "";
-    document.getElementById("staffEmail").value = "";
-    adminMsg.textContent = `Staff member "${full_name}" added.`;
+    if (nameInput) nameInput.value = "";
+    if (emailInput) emailInput.value = "";
+    setAdminMessage(`Staff member "${full_name}" added.`);
     await loadAdminData();
   });
 }
@@ -225,14 +258,18 @@ if (exportCsvBtn) {
 const signOutBtn = document.getElementById("signOutBtn");
 if (signOutBtn) {
   signOutBtn.addEventListener("click", async () => {
-    await sbClient.auth.signOut();
+    const { error } = await sbClient.auth.signOut();
+    if (error) {
+      setAdminMessage(`Sign out failed: ${error.message}`);
+      return;
+    }
     window.location.href = "index.html";
   });
 }
 
 async function initAdminPage() {
-  const { data } = await sbClient.auth.getSession();
-  if (!data || !data.session) {
+  const { data, error } = await sbClient.auth.getSession();
+  if (error || !data || !data.session) {
     window.location.href = "index.html";
     return;
   }
